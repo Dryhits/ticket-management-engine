@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <title>Reviewer's Central</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    :root {
+      --primary-bg: #f5f6fa; --card-bg: #fff; --text-color: #222; --accent: #4f8cff;
+      --header-bg: #4f8cff; --header-text: #fff; --table-header-bg: #f8f9fa;
+      --table-row-hover: #f1f3f4; --shadow: 0 2px 8px rgba(0,0,0,0.05);
+      --slo-top-bg: #ffebee; --slo-top-text: #b71c1c; 
+      --slo-priority-bg: #fff0e6; --slo-priority-text: #d84315;
+      --slo-near-bg: #fffde7; --slo-near-text: #f9a825; 
+      --slo-ok-bg: #e8f5e9; --slo-ok-text: #2e7d32;  
+      --tier-restricted-bg: #e0f2f1; --tier-restricted-text: #00695c;
+      --tier-branding-bg: #e3f2fd; --tier-branding-text: #1565c0;
+    }
+
+    body.dark-mode {
+      --primary-bg: #121212; --card-bg: #1e1e1e; --text-color: #e0e0e0; --accent: #64b5f6;
+      --header-bg: #1e1e1e; --header-text: #e0e0e0; --table-header-bg: #2d2d2d;
+      --table-row-hover: #2c2c2c; --shadow: 0 2px 8px rgba(0,0,0,0.5);
+      
+      --slo-top-bg: #4a0000; --slo-top-text: #ff8a80;
+      --slo-priority-bg: #3e1f13; --slo-priority-text: #ffab91;
+      --slo-near-bg: #332b00; --slo-near-text: #ffff8d;
+      --slo-ok-bg: #1b5e20; --slo-ok-text: #a5d6a7;
+      
+      --tier-restricted-bg: #004d40; --tier-restricted-text: #80cbc4;
+      --tier-branding-bg: #0d47a1; --tier-branding-text: #90caf9;
+    }
+
+    body { background: var(--primary-bg); color: var(--text-color); font-family: 'Segoe UI', sans-serif; margin: 0; min-height: 100vh; }
+    
+    .header { background: var(--header-bg); color: var(--header-text); display: flex; align-items: center; justify-content: space-between; padding: 0.8em 1.5em; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 100; }
+    .header-title { font-size: 1.3em; font-weight: 600; }
+    
+    .app-wrapper { display: flex; align-items: flex-start; gap: 1.5em; width: 98%; margin: 1.5em auto; }
+    .sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 5em; }
+    .container { flex: 1; min-width: 0; background: var(--card-bg); border-radius: 8px; box-shadow: var(--shadow); padding: 1.5em; }
+    
+    .resource-card { background: var(--card-bg); padding: 1em; border-radius: 8px; box-shadow: var(--shadow); border: 1px solid #eee; }
+    body.dark-mode .resource-card { border-color: #444; }
+    .resource-link { display: block; padding: 0.7em 0.8em; margin-bottom: 0.4em; background: var(--primary-bg); border-radius: 6px; text-decoration: none; color: var(--text-color); font-weight: 500; font-size: 0.9em; transition: transform 0.2s; }
+    .resource-link:hover { color: var(--accent); transform: translateX(3px); }
+
+    #summaryBox { border: 1px solid #ddd; background: var(--table-header-bg); padding: 1em; margin-bottom: 1.5em; border-radius: 6px; font-size: 0.95em; display: none; }
+    body.dark-mode #summaryBox { border-color: #444; }
+
+    .btn { background: var(--accent); color: #fff; border: none; border-radius: 4px; padding: 0.5em 1em; cursor: pointer; font-weight: 600; font-size: 0.9em; transition: filter 0.2s; }
+    .btn:hover { filter: brightness(110%); }
+    .btn.secondary { background: #757575; font-size: 0.8em; padding: 0.4em 0.8em; }
+
+    /* TABLE STYLES */
+    .table-responsive { width: 100%; overflow-x: auto; border: 1px solid #eee; border-radius: 6px; }
+    body.dark-mode .table-responsive { border-color: #444; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #eee; vertical-align: middle; }
+    body.dark-mode th, body.dark-mode td { border-bottom-color: #333; }
+    th { background: var(--table-header-bg); color: var(--text-color); font-weight: 700; white-space: nowrap; position: sticky; top: 0; z-index: 10; }
+    tr:hover { background-color: var(--table-row-hover); }
+
+    .col-nowrap { white-space: nowrap; } 
+    .col-date { white-space: nowrap; color: #666; font-size: 0.9em; } 
+    body.dark-mode .col-date { color: #aaa; }
+
+    /* BADGES */
+    .badge { padding: 3px 8px; border-radius: 12px; font-weight: 600; font-size: 0.85em; display: inline-block; text-align: center; white-space: nowrap; }
+    
+    .slo-top { background: var(--slo-top-bg); color: var(--slo-top-text); border: 1px solid var(--slo-top-text); }
+    .slo-priority { background: var(--slo-priority-bg); color: var(--slo-priority-text); border: 1px solid var(--slo-priority-text); }
+    .slo-near { background: var(--slo-near-bg); color: var(--slo-near-text); border: 1px solid var(--slo-near-text); }
+    .slo-ok { background: var(--slo-ok-bg); color: var(--slo-ok-text); border: 1px solid var(--slo-ok-text); }
+    
+    .tier-branding { background: var(--tier-branding-bg); color: var(--tier-branding-text); }
+    .tier-restricted { background: var(--tier-restricted-bg); color: var(--tier-restricted-text); }
+
+    /* AUTH MODAL STYLES */
+    #auth-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 9999; backdrop-filter: blur(5px); }
+    .auth-box { background: white; width: 350px; padding: 2.5rem; border-radius: 12px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    body.dark-mode .auth-box { background: var(--card-bg); color: var(--text-color); }
+    .auth-input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
+    body.dark-mode .auth-input { background: #333; color: #fff; border: 1px solid #555; }
+    .app-wrapper { display: none; }
+
+    .auth-tabs { display: flex; margin-bottom: 1.5rem; border-bottom: 2px solid #eee; }
+    body.dark-mode .auth-tabs { border-bottom-color: #444; }
+    .auth-tab { flex: 1; padding: 0.8rem; cursor: pointer; font-weight: 600; color: #999; transition: all 0.2s; }
+    .auth-tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); margin-bottom: -2px; }
+    .auth-msg { margin-top: 1rem; font-size: 0.9rem; min-height: 1.2em; font-weight: 500; }
+    .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(0,0,0,0.1); border-top: 2px solid currentColor; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .queue-locked { opacity: 0.4; pointer-events: none; background: var(--table-header-bg); filter: grayscale(80%); transition: all 0.3s ease; }
+    .section-title { font-size: 1.1em; font-weight: 700; margin-bottom: 0.8rem; margin-top: 1.5rem; color: var(--accent); border-bottom: 2px solid var(--table-header-bg); padding-bottom: 0.3rem; }
+    .completed-section { margin-top: 3rem; opacity: 0.8; }
+    .completed-section .section-title { color: #10b981; }
+  </style>
+</head>
+<body>
+
+  <div id="auth-overlay">
+    <div class="auth-box">
+      <h2 style="margin-top:0; margin-bottom: 0.5rem; color:inherit;">Reviewer Access</h2>
+      
+      <div class="auth-tabs">
+        <div class="auth-tab active" onclick="switchAuthTab('login')">Login</div>
+        <div class="auth-tab" onclick="switchAuthTab('register')">Register</div>
+      </div>
+
+      <div id="form-login">
+        <input type="text" id="login-ldap" class="auth-input" placeholder="LDAP (e.g. tlagarde)">
+        <input type="password" id="login-pass" class="auth-input" placeholder="Password">
+        <button class="btn" onclick="doLogin()" style="width:100%; padding:12px;">Log In</button>
+      </div>
+
+      <div id="form-register" style="display:none;">
+        <input type="text" id="reg-ldap" class="auth-input" placeholder="LDAP">
+        <input type="password" id="reg-pass" class="auth-input" placeholder="Create Password">
+        <input type="password" id="reg-pass-confirm" class="auth-input" placeholder="Confirm Password">
+        <button class="btn" onclick="doRegister()" style="width:100%; padding:12px;">Create Account</button>
+      </div>
+
+      <div id="auth-message" class="auth-msg"></div>
+    </div>
+  </div>
+
+  <div class="header">
+    <span class="header-title">Reviewer's Central</span>
+    <button onclick="toggleDarkMode()" style="background:none; border:none; cursor:pointer; font-size:1.2em;" title="Toggle Theme">🌓</button>
+  </div>
+  
+  <div class="app-wrapper">
+    <div class="sidebar">
+      <div class="resource-card">
+        <h3 style="color:var(--accent); margin-top:0; font-size:1em; border-bottom:1px solid #ddd; padding-bottom:8px;">Resources</h3>
+        <a href="https://sites.google.com/corp/google.com/oauthknowledgebase/workflow/pre-moderation?authuser=0" class="resource-link" target="_blank">📚 Knowledge Base</a>
+        <a href="https://dashboards.corp.google.com/_5a0045c1_b77e_476e_90af_2cda7c31b685?f=id:eq:195811" class="resource-link" target="_blank">📝 Scope Lookup</a>
+        <a href="https://dashboards.corp.google.com/_1e8ebc3b_4e6e_4c06_bec1_dac15b710835?ytflows-token=ytf_url_widget" class="resource-link" target="_blank">❓ Escalation Tool</a>
+        <a href="https://dashboards.corp.google.com/_cc0e0a4a_9d63_413b_8191_39ffce6adc3d?f=app_id:eq:(null)" class="resource-link" target="_blank">📂 ADA Portal</a>
+      </div>
+    </div>
+
+    <div class="container">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+         <div>
+            <h2 id="welcome-msg" style="margin:0; color:var(--accent); font-size:1.3em;">Hello</h2>
+            <div style="font-size:0.85em; opacity:0.7;">Here is your current ticket assignment.</div>
+         </div>
+         <button class="btn secondary" onclick="logout()">Log Out</button>
+      </div>
+      
+      <div id="summaryBox"></div>
+      
+      <div style="text-align:right; margin-bottom:0.5rem;">
+         <button id="refreshBtn" class="btn" onclick="refreshTickets()">🔄 Refresh Queue</button>
+      </div>
+      
+      <div id="tickets"></div>
+    </div>
+  </div>
+
+  <script>
+    let CURRENT_USER = "";
+    const TRACKER_DEPLOYMENT_URL = 'https://script.google.com/a/macros/google.com/s/AKfycbzJNllA7aIgParDPxRBEiqP_uqnBlQDWlPZ5FIcRJJ1nsLw7RBrjboZxZGLej0mYp85/exec'; 
+
+    function switchAuthTab(tab) {
+      const login = document.getElementById('form-login');
+      const reg = document.getElementById('form-register');
+      const tabs = document.querySelectorAll('.auth-tab');
+      document.getElementById('auth-message').innerHTML = "";
+      
+      if(tab === 'login') {
+        login.style.display = 'block'; reg.style.display = 'none';
+        tabs[0].classList.add('active'); tabs[1].classList.remove('active');
+      } else {
+        login.style.display = 'none'; reg.style.display = 'block';
+        tabs[0].classList.remove('active'); tabs[1].classList.add('active');
+      }
+    }
+
+    function doLogin() {
+      const ldap = document.getElementById('login-ldap').value.trim();
+      const pass = document.getElementById('login-pass').value;
+      const msg = document.getElementById('auth-message');
+      
+      if(!ldap || !pass) { msg.innerHTML = "<span style='color:#ef4444'>LDAP and Password required</span>"; return; }
+      
+      msg.innerHTML = "<span class='spinner'></span> Authenticating...";
+      
+      google.script.run.withSuccessHandler(res => {
+        if(res.success) {
+           CURRENT_USER = ldap;
+           localStorage.setItem('workflow_user', ldap);
+           
+           document.getElementById('login-pass').value = '';
+           document.getElementById('reg-pass').value = '';
+           document.getElementById('reg-pass-confirm').value = '';
+
+           document.getElementById('auth-overlay').style.display = 'none';
+           document.querySelector('.app-wrapper').style.display = 'flex';
+           document.getElementById('welcome-msg').innerText = `Hello, ${ldap}`;
+           loadTickets();
+        } else {
+           msg.innerHTML = `<span style='color:#ef4444'>${res.error}</span>`;
+        }
+      }).loginAccount(ldap, pass, 'Reviewer', 'Any');
+    }
+
+    function doRegister() {
+      const ldap = document.getElementById('reg-ldap').value.trim();
+      const pass = document.getElementById('reg-pass').value;
+      const conf = document.getElementById('reg-pass-confirm').value;
+      const msg = document.getElementById('auth-message');
+      
+      if(!ldap || !pass) { msg.innerHTML = "<span style='color:#ef4444'>All fields required</span>"; return; }
+      if(pass !== conf) { msg.innerHTML = "<span style='color:#ef4444'>Passwords do not match</span>"; return; }
+      
+      msg.innerHTML = "<span class='spinner'></span> Creating account...";
+      
+      google.script.run.withSuccessHandler(res => {
+        if(res.success) {
+           msg.innerHTML = `<span style='color:#22c55e'>Success! Logging in...</span>`;
+           setTimeout(() => {
+             CURRENT_USER = ldap
+             localStorage.setItem('workflow_user', ldap);
+             
+             document.getElementById('login-pass').value = '';
+             document.getElementById('reg-pass').value = '';
+             document.getElementById('reg-pass-confirm').value = '';
+
+             document.getElementById('auth-overlay').style.display = 'none';
+             document.querySelector('.app-wrapper').style.display = 'flex';
+             document.getElementById('welcome-msg').innerText = `Hello, ${ldap}`;
+             loadTickets();
+           }, 1000);
+        } else {
+           msg.innerHTML = `<span style='color:#ef4444'>${res.error}</span>`;
+        }
+      }).registerAccount(ldap, pass, 'Reviewer', 'Any');
+    }
+
+    function logout() {
+      localStorage.removeItem('workflow_user');
+      CURRENT_USER = "";
+      document.querySelector('.app-wrapper').style.display = 'none';
+      document.getElementById('auth-overlay').style.display = 'flex';
+      document.getElementById('login-ldap').value = '';
+      document.getElementById('login-pass').value = '';
+      document.getElementById('auth-message').innerHTML = '';
+      switchAuthTab('login');
+      document.getElementById('tickets').innerHTML = ''; 
+    }
+
+    function loadTickets() {
+      const ticketDiv = document.getElementById('tickets');
+      const summaryDiv = document.getElementById('summaryBox');
+      
+      ticketDiv.innerHTML = '<div style="text-align:center; padding:3rem; opacity:0.6;"><span class="spinner" style="margin-right:10px;"></span>Loading your queue...</div>';
+      summaryDiv.style.display = 'none';
+
+      google.script.run
+        .withSuccessHandler(tickets => {
+           if (!tickets || tickets.length === 0) {
+             ticketDiv.innerHTML = '<div style="text-align:center; padding:3rem; color:var(--text-color);">🎉 No tickets assigned. Good job!</div>';
+           } else {
+             renderTickets(tickets);
+           }
+        })
+        .withFailureHandler(err => {
+           ticketDiv.innerHTML = `<div style="color:#ef4444; text-align:center; padding:2rem;">Error loading tickets: ${err.message}</div>`;
+        })
+        .fetchUserQueue(CURRENT_USER);
+
+      google.script.run
+        .withSuccessHandler(stats => {
+           if(stats) renderSummaryBox(stats);
+        })
+        .getReviewerStats(CURRENT_USER);
+    }
+    
+    function refreshTickets() { loadTickets(); }
+
+    function renderSummaryBox(summary) {
+        const div = document.getElementById('summaryBox');
+        div.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div><strong>Performance Overview</strong></div>
+            <div style="font-family:monospace; font-size:0.9em;">
+                Total: <b>${summary.totalTickets}</b> | 
+                Breached: <b style="color:var(--slo-top-text)">${summary.totalBreachedSLO}</b> | 
+                Restricted: <b>${summary.totalRestricted}</b> | 
+                Resolved: <b>${summary.totalResolved}</b>
+            </div>
+          </div>`;
+        div.style.display = 'block';
+    }
+
+    function formatDateShort(dateString) {
+        if (!dateString) return "-";
+        if (dateString.length > 20 && dateString.includes("GMT")) {
+            const d = new Date(dateString);
+            if (!isNaN(d)) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute:'2-digit' });
+        }
+        return dateString;
+    }
+
+    function renderTickets(tickets) {
+        const div = document.getElementById('tickets');
+        
+        google.script.run.withSuccessHandler(headers => {
+           const statusIdx = headers.findIndex(h => String(h).toLowerCase().trim() === 'status');
+           
+           let activeTickets = [];
+           let completedTickets = [];
+
+           tickets.forEach(row => {
+              const statusVal = statusIdx !== -1 ? String(row[statusIdx]).trim() : "";
+              if (statusVal !== "" && statusVal !== "-") {
+                 completedTickets.push(row);
+              } else {
+                 activeTickets.push(row);
+              }
+           });
+           
+           let html = '';
+
+           html += '<div class="section-title">⚡ Active Queue</div>';
+           
+           if (activeTickets.length === 0) {
+              html += '<div style="padding: 1.5rem; text-align:center; background:var(--input-bg); border-radius:6px;">🎉 Queue is empty. Great work!</div>';
+           } else {
+              html += '<div class="table-responsive"><table><thead><tr>';
+              headers.forEach(h => { html += `<th>${h}</th>`; });
+              html += '</tr></thead><tbody>';
+              
+              activeTickets.forEach((row, index) => {
+                 const isFirst = (index === 0);
+                 const rowStyle = isFirst ? '' : 'class="queue-locked"';
+
+                 html += `<tr ${rowStyle}>`;
+                 row.forEach((cellVal, colIdx) => {
+                    const header = headers[colIdx];
+                    const headerLower = String(header).toLowerCase().trim();
+                    let content = cellVal;
+                    let cellClass = "";
+
+                    if (header === 'Ticket ID' && cellVal) {
+                       if (isFirst) {
+                          const ytUrl = `https://ytflows-v2.corp.google.com/#/tickets/${cellVal}`;
+                          const userEncoded = encodeURIComponent(CURRENT_USER);
+                          
+                          let trackerClickEvent = "";
+                          if(TRACKER_DEPLOYMENT_URL.includes("http")) {
+                              const trackerUrl = `${TRACKER_DEPLOYMENT_URL}?ticket=${cellVal}&user=${userEncoded}`;
+                              trackerClickEvent = `onclick="window.open('${trackerUrl}', '_blank');"`;
+                          }
+                          
+                          content = `<a href="${ytUrl}" target="_blank" ${trackerClickEvent} 
+                                     style="color:var(--accent); font-weight:bold; text-decoration:none; border-bottom:1px dashed var(--accent);">
+                                     ${cellVal} ➜</a>`;
+                       } else {
+                          content = `<span style="font-weight:bold; color:var(--text-muted);">🔒 ${cellVal}</span>`;
+                       }
+                       cellClass = "col-nowrap";
+                    }
+                    else if (['week beginning', 'date', 'time extracted', 'due in hours'].includes(headerLower)) {
+                       content = formatDateShort(cellVal);
+                       cellClass = "col-date";
+                    }
+                    else if (headerLower.includes("ldap") || headerLower.includes("team lead")) {
+                       cellClass = "col-nowrap";
+                       content = `<strong>${cellVal}</strong>`;
+                    }
+                    else if (headerLower.includes("hrs remaining") || headerLower.includes("hours remaining") || headerLower.includes("hours before slo") || headerLower.includes("slo status")) {
+                       cellClass = "col-nowrap";
+                       const valStr = String(cellVal).trim();
+                       const val = parseFloat(valStr);
+                       
+                       if (!isNaN(val) && valStr !== "") {
+                          if (val < 0) content = `<span class="badge slo-top">${val} (Top Priority)</span>`;
+                          else if (val >= 0 && val < 5) content = `<span class="badge slo-priority">${val} (Priority)</span>`;
+                          else if (val >= 5 && val < 10) content = `<span class="badge slo-near">${val} (Least Priority)</span>`;
+                          else content = `<span class="badge slo-ok">${val} (Not Priority)</span>`;
+                       } else if (cellVal) {
+                          content = `<span class="badge slo-near">${cellVal}</span>`; 
+                       }
+                    }
+                    else if (headerLower === 'tier') {
+                       cellClass = "col-nowrap";
+                       const lowerVal = String(cellVal).toLowerCase();
+                       if (lowerVal.includes("branding")) content = `<span class="badge tier-branding">${cellVal}</span>`;
+                       else if (lowerVal.includes("restricted")) content = `<span class="badge tier-restricted">${cellVal}</span>`;
+                    }
+                    else if (['status', 'pending action', 'escalation id'].includes(headerLower)) {
+                       if(!cellVal) content = '-';
+                       else content = `<span style="opacity:0.7;">${cellVal}</span>`;
+                    }
+
+                    html += `<td class="${cellClass}">${content}</td>`;
+                 });
+                 html += '</tr>';
+              });
+              html += '</tbody></table></div>';
+           }
+
+           if (completedTickets.length > 0) {
+              html += '<div class="completed-section">';
+              html += '<div class="section-title">✅ Completed / Processed Today</div>';
+              html += '<div class="table-responsive"><table><thead><tr>';
+              headers.forEach(h => { html += `<th>${h}</th>`; });
+              html += '</tr></thead><tbody>';
+              
+              completedTickets.forEach(row => {
+                 html += `<tr>`;
+                 row.forEach((cellVal, colIdx) => {
+                    const header = headers[colIdx];
+                    const headerLower = String(header).toLowerCase().trim();
+                    let content = cellVal;
+                    let cellClass = "";
+
+                    if (header === 'Ticket ID' && cellVal) {
+                       content = `<span style="font-weight:bold; color:var(--text-color);">${cellVal}</span>`;
+                       cellClass = "col-nowrap";
+                    }
+                    else if (['week beginning', 'date', 'time extracted', 'due in hours'].includes(headerLower)) {
+                       content = formatDateShort(cellVal);
+                       cellClass = "col-date";
+                    }
+                    else if (headerLower === 'tier') {
+                       cellClass = "col-nowrap";
+                       const lowerVal = String(cellVal).toLowerCase();
+                       if (lowerVal.includes("branding")) content = `<span class="badge tier-branding">${cellVal}</span>`;
+                       else if (lowerVal.includes("restricted")) content = `<span class="badge tier-restricted">${cellVal}</span>`;
+                    }
+                    // Status badge for completed
+                    else if (headerLower === 'status') {
+                       content = `<span class="badge slo-ok">✓ ${cellVal}</span>`;
+                    }
+
+                    html += `<td class="${cellClass}">${content}</td>`;
+                 });
+                 html += '</tr>';
+              });
+              html += '</tbody></table></div></div>';
+           }
+
+           div.innerHTML = html;
+        }).getTicketHeaders();
+    }
+
+    window.onload = function() {
+       if(localStorage.getItem('darkMode') === 'true') {
+         document.body.classList.add('dark-mode');
+       }
+       
+       const savedUser = localStorage.getItem('workflow_user');
+       if(savedUser) {
+         CURRENT_USER = savedUser;
+         document.getElementById('auth-overlay').style.display = 'none';
+         document.querySelector('.app-wrapper').style.display = 'flex';
+         document.getElementById('welcome-msg').innerText = `Hello, ${savedUser}`;
+         
+         loadTickets();
+       }
+    }
+
+    function toggleDarkMode() { 
+        document.body.classList.toggle('dark-mode'); 
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+    }
+  </script>
+</body>
+</html>

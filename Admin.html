@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel - Ticket Assignment</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <base target="_top">
+  <style>
+    :root {
+      --primary-bg: #f5f6fa;
+      --card-bg: #fff;
+      --text-color: #222;
+      --text-muted: #64748b;
+      --accent: #4f8cff;
+      --header-bg: #4f8cff;
+      --header-text: #fff;
+      --table-header-bg: #eaeaea;
+      --table-row-hover: #f0f4ff;
+      --input-bg: #f1f3fa;
+      --input-border: #cfd8dc;
+      --input-focus: var(--accent);
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      --danger: #ef4444;
+      --success: #22c55e;
+      --warning: #f59e0b;
+    }
+
+    body.dark-mode {
+      --primary-bg: #0f172a;
+      --card-bg: #1e293b;
+      --text-color: #f1f5f9;
+      --text-muted: #94a3b8;
+      --table-header-bg: #334155;
+      --table-row-hover: #1e293b;
+      --input-bg: #334155;
+      --input-border: #475569;
+    }
+    
+    body { background: var(--primary-bg); color: var(--text-color); font-family: 'Segoe UI', 'Roboto', sans-serif; margin: 0; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+    
+    /* AUTH MODAL STYLES */
+    #auth-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 10000; opacity: 0; transition: opacity 0.3s ease; }
+    .auth-box { background: white; width: 350px; padding: 2rem; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); text-align: center; position: relative; overflow: hidden; }
+    .auth-header { margin-bottom: 1.5rem; }
+    .auth-title { font-size: 1.5rem; font-weight: 700; color: #333; margin-bottom: 0.5rem; }
+    .auth-subtitle { color: #666; font-size: 0.9rem; }
+    .auth-tabs { display: flex; margin-bottom: 1.5rem; border-bottom: 2px solid #eee; }
+    .auth-tab { flex: 1; padding: 0.8rem; cursor: pointer; font-weight: 600; color: #999; transition: all 0.2s; }
+    .auth-tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); margin-bottom: -2px; }
+    .auth-input-group { text-align: left; margin-bottom: 1rem; }
+    .auth-input-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.4rem; color: #444; }
+    .auth-input { width: 100%; padding: 0.8rem; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 1rem; }
+    .auth-input:focus { border-color: var(--accent); outline: none; }
+    .auth-btn { width: 100%; padding: 0.9rem; background: var(--accent); color: white; border: none; border-radius: 6px; font-weight: 600; font-size: 1rem; cursor: pointer; margin-top: 1rem; transition: filter 0.2s; }
+    .auth-btn:hover { filter: brightness(110%); }
+    .auth-msg { margin-top: 1rem; font-size: 0.9rem; min-height: 1.2em; font-weight: 500; }
+
+    #gateway-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 5000; color: white; transition: opacity 0.5s ease; }
+    .gateway-content { text-align: center; animation: fadeIn 0.8s ease-out; }
+    .gateway-title { font-size: 2.5rem; font-weight: 800; margin-bottom: 0.5rem; }
+    .gateway-subtitle { font-size: 1.1rem; color: #94a3b8; margin-bottom: 3rem; }
+    .shift-cards { display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center; }
+    .gateway-card { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); padding: 2rem; border-radius: 16px; width: 220px; cursor: pointer; transition: all 0.3s ease; text-align: center; }
+    .gateway-card:hover { transform: translateY(-8px); background: rgba(255, 255, 255, 0.15); border-color: rgba(255, 255, 255, 0.4); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); }
+    .card-icon { font-size: 3.5rem; margin-bottom: 1rem; display: block; }
+    .card-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem; }
+    .card-time { font-size: 0.9rem; color: #cbd5e1; }
+    
+    #main-app-container { display: none; flex: 1; width: 100%; opacity: 0; transition: opacity 0.5s ease; }
+    .header { background: var(--header-bg); color: var(--header-text); display: flex; align-items: center; justify-content: space-between; padding: 1rem 2rem; box-shadow: var(--shadow); }
+    .header-left { display: flex; align-items: center; gap: 1.5rem; }
+    .header-title { font-size: 1.25rem; font-weight: 700; }
+    .current-shift-badge { background: rgba(255,255,255,0.2); padding: 0.4rem 1rem; border-radius: 20px; font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+    
+    .btn-end-shift { background: #ef4444; border: 1px solid #b91c1c; color: white; padding: 0.4rem 1rem; border-radius: 6px; font-size: 0.85rem; font-weight: bold; cursor: pointer; margin-right: 10px; }
+    .btn-end-shift:hover { background: #dc2626; }
+
+    .container { width: 95%; max-width: 1600px; margin: 2rem auto; display: grid; grid-template-columns: 1fr 350px; gap: 1.5rem; }
+    .main-column { display: flex; flex-direction: column; gap: 1.5rem; }
+    .sidebar-column { display: flex; flex-direction: column; gap: 1.5rem; }
+    
+    .card { background: var(--card-bg); border-radius: 12px; padding: 1.5rem; box-shadow: var(--shadow); border: 1px solid var(--input-border); }
+    .section-header { font-size: 1.1rem; font-weight: 700; color: var(--accent); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    
+    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .summary-tile { background: var(--input-bg); padding: 1rem; border-radius: 8px; text-align: center; }
+    .summary-num { font-size: 1.8rem; font-weight: 800; color: var(--text-color); }
+    .summary-label { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.3rem; }
+    
+    .btn { background: var(--accent); color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: 600; cursor: pointer; transition: filter 0.2s; }
+    .btn:hover { filter: brightness(110%); }
+    .btn:disabled { background: #cbd5e1; cursor: not-allowed; filter: none; opacity: 0.6; }
+    .btn.secondary { background: #64748b; }
+    .btn.warning { background: #f59e0b; color: #222; }
+    .btn.danger { background: #ef4444; color: white; }
+
+    input[type="text"], input[type="time"], select { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text-color); padding: 0.5rem; border-radius: 6px; outline: none; transition: border-color 0.2s; }
+    input:focus, select:focus { border-color: var(--input-focus); }
+
+    .input-black { background-color: #000 !important; color: #00ff00 !important; border: 1px solid #333 !important; padding: 0.5rem; border-radius: 6px; outline: none; width: 60px; text-align: center; font-weight: bold; font-family: monospace; }
+    .input-black:disabled { background-color: #333 !important; color: #777 !important; cursor: not-allowed; }
+    
+    .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.8rem; max-height: 200px; overflow-y: auto; padding: 0.5rem; border: 1px solid var(--input-border); border-radius: 6px; background: var(--input-bg); }
+    .checkbox-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; cursor: pointer; }
+    
+    .spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(0,0,0,0.1); border-top: 2px solid currentColor; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .log-container { margin-top: 1rem; background: var(--input-bg); color: var(--text-color); font-family: 'Consolas', 'Monaco', monospace; font-size: 0.85rem; padding: 0.8rem; border-radius: 6px; height: 120px; overflow-y: auto; border: 1px solid var(--input-border); box-shadow: inset 0 2px 4px rgba(0,0,0,0.05); }
+    .log-entry { margin-bottom: 4px; border-bottom: 1px solid var(--input-border); padding-bottom: 2px; }
+    .log-timestamp { color: var(--accent); font-weight: 600; margin-right: 8px; }
+
+    .perf-container { margin-top: 0.5rem; }
+    .team-header { font-size: 0.95rem; font-weight: 700; color: var(--accent); margin: 15px 0 8px 0; text-transform: uppercase; border-bottom: 2px solid var(--accent); display: inline-block; }
+    .perf-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 0.9rem; border: 1px solid var(--input-border); }
+    .perf-table th { background-color: var(--table-header-bg); padding: 8px; text-align: left; font-weight: 600; color: var(--text-color); }
+    .perf-table td { padding: 8px; border-bottom: 1px solid var(--input-border); color: var(--text-color); }
+    .col-goal { background-color: rgba(79, 140, 255, 0.1); font-weight: bold; text-align: center !important; }
+    .text-center { text-align: center; }
+    .goal-met { color: var(--success); font-weight: bold; }
+    .unassign-cb { transform: scale(1.2); margin-right: 8px; cursor: pointer; }
+
+    #ticket-tooltip { position: fixed; background: #1e293b; color: #fff; padding: 10px 15px; border-radius: 8px; font-size: 0.85rem; z-index: 9999; pointer-events: none; display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.3); max-width: 250px; border: 1px solid rgba(255,255,255,0.1); line-height: 1.4; }
+    .hover-trigger { cursor: help; border-bottom: 1px dotted var(--text-muted); }
+    .tooltip-header { font-weight: 700; color: var(--accent); margin-bottom: 5px; border-bottom: 1px solid rgba(255,255,255,0.2); padding-bottom: 3px; display: block; }
+    
+    @media (max-width: 1000px) { .container { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <div id="auth-overlay">
+    <div class="auth-box">
+      <div class="auth-header">
+        <div class="auth-title">Admin Access</div>
+        <div class="auth-subtitle" id="auth-shift-display">Verification Required</div>
+      </div>
+      <div class="auth-tabs">
+        <div class="auth-tab active" onclick="switchAuthTab('login')">Login</div>
+        <div class="auth-tab" onclick="switchAuthTab('register')">Register</div>
+      </div>
+
+      <div id="form-login">
+        <div class="auth-input-group">
+          <label>LDAP</label>
+          <input type="text" id="login-ldap" class="auth-input" placeholder="e.g. admin_user">
+        </div>
+        <div class="auth-input-group">
+          <label>Password</label>
+          <input type="password" id="login-pass" class="auth-input" placeholder="Enter Password">
+        </div>
+        <button class="auth-btn" onclick="performLogin()">Log In</button>
+      </div>
+
+      <div id="form-register" style="display:none;">
+        <div class="auth-input-group">
+          <label>LDAP (Must be Shift Lead)</label>
+          <input type="text" id="reg-ldap" class="auth-input" placeholder="Enter LDAP">
+        </div>
+        <div class="auth-input-group">
+          <label>Password</label>
+          <input type="password" id="reg-pass" class="auth-input" placeholder="Create Password">
+        </div>
+        <div class="auth-input-group">
+          <label>Confirm Password</label>
+          <input type="password" id="reg-pass-confirm" class="auth-input" placeholder="Confirm Password">
+        </div>
+        <button class="auth-btn" onclick="performRegister()">Create Account</button>
+      </div>
+
+      <div id="auth-message" class="auth-msg"></div>
+      <button onclick="closeAuth()" style="background:none; border:none; color:#999; text-decoration:underline; margin-top:10px; cursor:pointer; font-size:0.8rem;">Cancel</button>
+    </div>
+  </div>
+
+  <div id="gateway-container">
+    <div class="gateway-content">
+      <div class="gateway-title">Welcome, Admin</div>
+      <div class="gateway-subtitle">Which shift loop are we managing today?</div>
+      <div class="shift-cards">
+        <div class="gateway-card" onclick="openAuthModal('Graveyard Shift')">
+          <span class="card-icon">🌙</span>
+          <div class="card-title">Graveyard</div>
+          <div class="card-time">10:00 PM - 7:00 AM</div>
+        </div>
+        <div class="gateway-card" onclick="openAuthModal('Morning Shift')">
+          <span class="card-icon">☀️</span>
+          <div class="card-title">Morning</div>
+          <div class="card-time">7:00 AM - 4:00 PM</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="main-app-container">
+    <div class="header">
+      <div class="header-left">
+        <span class="header-title">Admin Panel</span>
+        <div class="current-shift-badge">
+          <span id="header-icon"></span>
+          <span id="header-shift-text">Loading...</span>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+         <button class="btn-end-shift" onclick="performEndOfShift()">🛑 End Shift</button>
+         <label style="cursor:pointer;" title="Toggle Dark Mode">
+            <input type="checkbox" id="darkModeToggle" style="display:none;" />
+            <span style="font-size:1.2rem;">🌓</span>
+         </label>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="main-column">
+        
+        <div class="card">
+          <div class="section-header">1. Select Teams</div>
+          <p style="margin-top:0; color:var(--text-muted); font-size:0.9rem;">
+            Select the teams from the <b><span id="txt-current-shift"></span></b> to manage.
+          </p>
+          <div id="team-loader" style="display:none; color:var(--text-muted);">
+            <span class="spinner"></span> Loading teams...
+          </div>
+          <div class="checkbox-grid" id="team-checkbox-container"></div>
+          <div style="margin-top:1rem; display:flex; justify-content:space-between; align-items:center;">
+             <button class="btn" id="btn-confirm-teams" onclick="confirmTeams()" disabled>Confirm Selection</button>
+             <span id="team-confirm-msg" style="font-weight:600; color:var(--success);"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">2. Initial Ticket Assignment</div>
+          <div style="display:flex; align-items:center; gap:1rem; margin-bottom:1rem;">
+             <label>Max Tickets per Reviewer:</label>
+             <select id="ticketLimit" style="padding:0.4rem;">
+               <option value="4">4</option>
+               <option value="5">5</option>
+               <option value="6">6</option>
+               <option value="8">8</option>
+               <option value="10">10</option>
+               <option value="Max" selected>Max</option>
+             </select>
+          </div>
+          <div id="assignment-loader" style="display:none; margin-bottom:1rem;">
+            <span class="spinner"></span> Analyzing tickets...
+          </div>
+          <div id="assignment-actions">
+            <i style="color:var(--text-muted);">Confirm teams above to see available tickets.</i>
+          </div>
+          <div id="assignment-log" style="margin-top:1rem; padding:1rem; background:var(--input-bg); border-radius:6px; display:none;"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">3. Prio Tickets Ratio Filter</div>
+          <p style="margin-top:0; color:var(--text-muted); font-size:0.9rem;">
+            Select how the automation will filter and assign tickets to the Reviewer's Dashboard.
+          </p>
+          
+          <div style="display:flex; gap:1.5rem; margin-bottom:1rem; flex-wrap:wrap;">
+             <label class="checkbox-item"><input type="radio" name="prioFilter" value="breach" onchange="toggleRatioUI()"> Filter by Hrs breach</label>
+             <label class="checkbox-item"><input type="radio" name="prioFilter" value="tier" onchange="toggleRatioUI()"> Filter by Tier</label>
+             <label class="checkbox-item"><input type="radio" name="prioFilter" value="ratio" checked onchange="toggleRatioUI()"> Filter by Tier Ratio</label>
+          </div>
+          
+          <div id="ratio-inputs-container" style="display:flex; gap:1.5rem; align-items:center; margin-bottom: 1rem; padding: 1rem; background: var(--input-bg); border-radius: 8px;">
+             <label style="font-weight:600;">Restricted: <input type="number" id="ratio-res" class="input-black" min="0" value="1"></label>
+             <label style="font-weight:600;">Branding: <input type="number" id="ratio-brand" class="input-black" min="0" value="3"></label>
+          </div>
+          
+          <div style="display:flex; align-items:center; gap: 1rem;">
+            <button class="btn" id="btn-apply-filter" onclick="applyPrioFilter()">Apply Filter</button>
+            <span id="filter-apply-msg" style="font-weight:600; font-size:0.9rem;"></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">4. Automation</div>
+          <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap; margin-bottom:1rem;">
+             <label>Start: <input type="time" id="autoStart" value="09:00"></label>
+             <label>End: <input type="time" id="autoEnd" value="17:00"></label>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <button class="btn" id="btn-automation" onclick="toggleAutomation()">Start Automation</button>
+            <div id="automation-status" style="font-weight:600; font-size:0.9rem;"></div>
+          </div>
+          <div class="log-container" id="automation-log-box">
+             <div style="color:var(--text-muted); font-style:italic;">System Ready. Waiting for logs...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">5. Shift Performance</div>
+          <div class="perf-container">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+               <div style="font-size:0.9rem; color:var(--text-muted);">Real-time performance metrics.</div>
+               <div style="display:flex; gap:5px;">
+                 <button id="btnUnassign" class="btn warning" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="toggleUnassignFlow()">⚠️ Unassign</button>
+                 <button class="btn secondary" style="font-size:0.8rem; padding:0.4rem 0.8rem;" onclick="loadPerformanceStats()">🔄 Refresh</button>
+               </div>
+            </div>
+            <div id="perf-loader" style="display:none; margin-top:10px; color:var(--text-muted);">
+               <span class="spinner"></span> Loading performance data...
+            </div>
+            <div id="perf-content" style="margin-top:10px; overflow-x:auto;">
+               <div style="color:var(--text-muted); font-size:0.9rem; font-style:italic;">
+                 Click Refresh Stats to see Assigned vs Resolved vs Goal.
+               </div>
+            </div>
+          </div>
+        </div>
+
+      </div> 
+
+      <div class="sidebar-column">
+        
+        <div id="super-user-card" class="card" style="display:none; border:2px solid var(--accent);">
+          <div class="section-header">⚡ Super User Tools</div>
+          <div style="background:#fff3cd; color:#856404; padding:0.5rem; border-radius:4px; font-size:0.85rem; margin-bottom:1rem;">
+            Global access granted. Use carefully.
+          </div>
+          <label style="font-weight:600; font-size:0.9rem;">Reset User Password</label>
+          <div style="display:flex; flex-direction:column; gap:0.5rem; margin-top:0.5rem;">
+            <input type="text" id="su-target-ldap" placeholder="Target LDAP">
+            <input type="text" id="su-new-pass" placeholder="New Password">
+            <button class="btn" onclick="runSuperUserReset()">Reset Password</button>
+          </div>
+          <div id="su-log" style="font-size:0.85rem; margin-top:0.5rem;"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">Live Overview</div>
+          <div id="stats-loader" style="text-align:center;"><span class="spinner"></span></div>
+          <div id="stats-content" class="summary-grid" style="display:none;">
+             <div class="summary-tile">
+               <div class="summary-num" id="stat-total">-</div>
+               <div class="summary-label">Total</div>
+             </div>
+             <div class="summary-tile">
+               <div class="summary-num" id="stat-breach" style="color:var(--danger)">-</div>
+               <div class="summary-label">Breached</div>
+             </div>
+             <div class="summary-tile">
+               <div class="summary-num" id="stat-restricted">-</div>
+               <div class="summary-label">Restricted</div>
+             </div>
+             <div class="summary-tile">
+               <div class="summary-num" id="stat-branding">-</div>
+               <div class="summary-label">Branding</div>
+             </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">Exemptions</div>
+          <select id="exempt-lead-select" style="width:100%; padding:0.5rem; margin-bottom:0.5rem;" onchange="loadExemptLdaps()">
+            <option value="">Select Team Lead...</option>
+          </select>
+          <div id="exempt-list" class="checkbox-grid" style="height:150px;"></div>
+          <button class="btn secondary" style="width:100%; margin-top:0.5rem;" onclick="saveExemptions()">Save Exemptions</button>
+        </div>
+
+        <div class="card">
+          <div class="section-header">Manual Assignment</div>
+          <div style="display:flex; flex-direction:column; gap:0.8rem;">
+            <input type="text" id="manual-ticket-id" placeholder="Ticket ID (e.g. 12345)" style="width:100%; box-sizing:border-box;">
+            <select id="manual-tier" style="width:100%; box-sizing:border-box;">
+              <option value="" disabled selected>Select Tier</option>
+              <option value="Restricted">Restricted</option>
+              <option value="Branding">Branding</option>
+              <option value="Allowlisted">Allowlisted</option>
+              <option value="Standard">Standard</option>
+            </select>
+            <input type="text" id="manual-ldap" placeholder="New Reviewer LDAP" style="width:100%; box-sizing:border-box;">
+            <button class="btn" id="btn-manual-assign" onclick="assignManualTicket()" style="width:100%;">Assign Ticket</button>
+          </div>
+          <div id="manual-assign-log" style="margin-top:0.8rem; font-size:0.9rem; min-height:1.2em;"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-header">Activity Logs</div>
+          <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:0.5rem;">
+            Recent admin actions.
+          </div>
+          <div id="access-log-container" class="log-container" style="height:150px;">
+             <span class="spinner"></span> Loading logs...
+          </div>
+          <button class="btn secondary" style="width:100%; margin-top:0.5rem; font-size:0.8rem;" onclick="loadActivityLogs()">🔄 Refresh Logs</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="ticket-tooltip"></div>
+
+  <script>
+    let CURRENT_SHIFT = "";
+    let SELECTED_TEAMS = [];
+    let IS_SUPER_USER = false;
+    let LOGGED_IN_LDAP = "";
+    const GOAL = 26; 
+
+    // Filter Global States
+    let CURRENT_FILTER_TYPE = 'ratio';
+    let FILTER_RATIO_RES = 1;
+    let FILTER_RATIO_BRAND = 3;
+
+    // --- AUTH LOGIC ---
+    function openAuthModal(shift) {
+      CURRENT_SHIFT = shift;
+      document.getElementById('auth-shift-display').innerText = shift + " Login";
+      document.getElementById('auth-message').innerHTML = "";
+      document.getElementById('auth-overlay').style.display = 'flex';
+      setTimeout(() => document.getElementById('auth-overlay').style.opacity = '1', 10);
+      switchAuthTab('login');
+    }
+
+    function closeAuth() {
+      document.getElementById('auth-overlay').style.opacity = '0';
+      setTimeout(() => document.getElementById('auth-overlay').style.display = 'none', 300);
+    }
+
+    function switchAuthTab(tab) {
+      const login = document.getElementById('form-login');
+      const reg = document.getElementById('form-register');
+      const tabs = document.querySelectorAll('.auth-tab');
+      document.getElementById('auth-message').innerHTML = "";
+      if(tab === 'login') {
+        login.style.display = 'block'; reg.style.display = 'none';
+        tabs[0].classList.add('active'); tabs[1].classList.remove('active');
+      } else {
+        login.style.display = 'none'; reg.style.display = 'block';
+        tabs[0].classList.remove('active'); tabs[1].classList.add('active');
+      }
+    }
+
+    function performLogin() {
+      const ldap = document.getElementById('login-ldap').value;
+      const pass = document.getElementById('login-pass').value;
+      const msg = document.getElementById('auth-message');
+      if(!ldap || !pass) { msg.innerHTML = "<span style='color:var(--danger)'>Fields required</span>"; return; }
+      msg.innerHTML = "<span class='spinner'></span> Authenticating...";
+      google.script.run.withSuccessHandler(res => {
+        if(res.success) {
+           IS_SUPER_USER = res.isSuperUser || false;
+           LOGGED_IN_LDAP = ldap;
+           enterDashboard();
+        } else {
+           msg.innerHTML = `<span style='color:var(--danger)'>${res.error}</span>`;
+        }
+      }).loginAccount(ldap, pass, 'Admin', CURRENT_SHIFT);
+    }
+
+    function performRegister() {
+      const ldap = document.getElementById('reg-ldap').value;
+      const pass = document.getElementById('reg-pass').value;
+      const conf = document.getElementById('reg-pass-confirm').value;
+      const msg = document.getElementById('auth-message');
+      if(!ldap || !pass) { msg.innerHTML = "<span style='color:var(--danger)'>Fields required</span>"; return; }
+      if(pass !== conf) { msg.innerHTML = "<span style='color:var(--danger)'>Passwords do not match</span>"; return; }
+      msg.innerHTML = "<span class='spinner'></span> Verifying Roster...";
+      google.script.run.withSuccessHandler(res => {
+        if(res.success) {
+           msg.innerHTML = `<span style='color:var(--success)'>Success! Logging in...</span>`;
+           setTimeout(() => { IS_SUPER_USER = false; LOGGED_IN_LDAP = ldap; enterDashboard(); }, 1000);
+        } else {
+           msg.innerHTML = `<span style='color:var(--danger)'>${res.error}</span>`;
+        }
+      }).registerAccount(ldap, pass, 'Admin', CURRENT_SHIFT);
+    }
+
+    function enterDashboard() {
+      closeAuth();
+      const gateway = document.getElementById('gateway-container');
+      const main = document.getElementById('main-app-container');
+      const root = document.documentElement;
+      if (CURRENT_SHIFT.includes("Graveyard")) {
+        root.style.setProperty('--accent', '#6366f1');
+        root.style.setProperty('--header-bg', '#4338ca');
+        document.getElementById('header-icon').innerText = "🌙";
+      } else {
+        root.style.setProperty('--accent', '#f59e0b');
+        root.style.setProperty('--header-bg', '#d97706');
+        document.getElementById('header-icon').innerText = "☀️";
+      }
+      document.getElementById('header-shift-text').innerText = CURRENT_SHIFT;
+      document.getElementById('txt-current-shift').innerText = CURRENT_SHIFT;
+      document.getElementById('super-user-card').style.display = IS_SUPER_USER ? 'block' : 'none';
+      gateway.style.opacity = '0';
+      setTimeout(() => {
+        gateway.style.display = 'none';
+        main.style.display = 'block';
+        setTimeout(() => main.style.opacity = '1', 50);
+        loadTeamsForShift();
+        loadStats();
+        checkAutomationStatus();
+        loadPerformanceStats(); 
+        loadActivityLogs(); 
+      }, 500);
+    }
+
+    function performEndOfShift() {
+      if(!confirm("Are you sure you want to end your shift? This will log your exit.")) return;
+      google.script.run.withSuccessHandler(() => {
+         resetLocalSession();
+      }).adminEndOfShift(LOGGED_IN_LDAP, CURRENT_SHIFT);
+    }
+
+    function resetLocalSession() {
+      localStorage.removeItem('workflow_admin_state');
+      IS_SUPER_USER = false;
+      LOGGED_IN_LDAP = "";
+      CURRENT_SHIFT = "";
+      SELECTED_TEAMS = [];
+      document.getElementById('team-checkbox-container').innerHTML = '';
+      document.getElementById('exempt-lead-select').innerHTML = '<option value="">Select Team Lead...</option>';
+      document.getElementById('assignment-actions').innerHTML = '<i style="color:var(--text-muted);">Confirm teams above to see available tickets.</i>';
+      document.getElementById('team-confirm-msg').innerText = '';
+      document.getElementById('btn-confirm-teams').disabled = true;
+      document.getElementById('stats-content').style.display = 'none';
+      document.getElementById('stats-loader').style.display = 'block';
+      document.getElementById('exempt-list').innerHTML = '';
+      document.getElementById('assignment-log').style.display = 'none';
+      document.getElementById('automation-log-box').innerHTML = '<div style="color:var(--text-muted); font-style:italic;">System Ready. Waiting for logs...</div>';
+      document.getElementById('perf-content').innerHTML = '<div style="color:var(--text-muted); font-size:0.9rem; font-style:italic;">Click Refresh Stats to see Assigned vs Resolved vs Goal.</div>';
+      
+      const gateway = document.getElementById('gateway-container');
+      const main = document.getElementById('main-app-container');
+      main.style.opacity = '0'; 
+      setTimeout(() => {
+        main.style.display = 'none';   
+        gateway.style.display = 'flex'; 
+        setTimeout(() => { gateway.style.opacity = '1'; }, 50);
+      }, 500);
+    }
+
+    function saveState() {
+      if(!CURRENT_SHIFT) return;
+      const state = { 
+        shift: CURRENT_SHIFT, 
+        teams: SELECTED_TEAMS, 
+        limit: document.getElementById('ticketLimit').value,
+        filterType: CURRENT_FILTER_TYPE,
+        ratioRes: FILTER_RATIO_RES,
+        ratioBrand: FILTER_RATIO_BRAND
+      };
+      localStorage.setItem('workflow_admin_state', JSON.stringify(state));
+    }
+
+    function restoreState() {
+      const saved = localStorage.getItem('workflow_admin_state');
+      if(!saved) return;
+      try {
+        const state = JSON.parse(saved);
+        if(state.shift !== CURRENT_SHIFT) return;
+        
+        if(state.filterType) {
+           document.querySelector(`input[name="prioFilter"][value="${state.filterType}"]`).checked = true;
+           toggleRatioUI();
+           CURRENT_FILTER_TYPE = state.filterType;
+        }
+        if(state.ratioRes) { document.getElementById('ratio-res').value = state.ratioRes; FILTER_RATIO_RES = state.ratioRes; }
+        if(state.ratioBrand) { document.getElementById('ratio-brand').value = state.ratioBrand; FILTER_RATIO_BRAND = state.ratioBrand; }
+
+        SELECTED_TEAMS = state.teams || [];
+        if(SELECTED_TEAMS.length > 0) {
+           SELECTED_TEAMS.forEach(t => {
+             const cb = document.querySelector(`.team-cb[value="${t}"]`);
+             if(cb) cb.checked = true;
+           });
+           document.getElementById('team-confirm-msg').innerText = `✅ ${SELECTED_TEAMS.length} Teams Restored`;
+           document.getElementById('btn-confirm-teams').disabled = false;
+           if(state.limit) document.getElementById('ticketLimit').value = state.limit;
+           loadAssignmentSummary();
+        }
+      } catch(e) { console.error(e); }
+    }
+
+    // --- STEP 1: TEAMS ---
+    function loadTeamsForShift() {
+      const loader = document.getElementById('team-loader');
+      const container = document.getElementById('team-checkbox-container');
+      const leadSelect = document.getElementById('exempt-lead-select');
+      loader.style.display = 'block'; container.innerHTML = '';
+      leadSelect.innerHTML = '<option value="">Select Team Lead...</option>';
+      google.script.run.withSuccessHandler(teams => {
+        loader.style.display = 'none';
+        if (teams.length === 0) {
+          container.innerHTML = '<i>No teams found.</i>';
+        } else {
+          teams.forEach(team => {
+            container.innerHTML += `<label class="checkbox-item"><input type="checkbox" class="team-cb" value="${team}" onchange="enableConfirmBtn()">${team}</label>`;
+            const opt = document.createElement('option'); opt.value = team; opt.innerText = team; leadSelect.appendChild(opt);
+          });
+          restoreState();
+        }
+      }).getTeamsByShift(CURRENT_SHIFT);
+    }
+
+    function enableConfirmBtn() {
+      const count = document.querySelectorAll('.team-cb:checked').length;
+      document.getElementById('btn-confirm-teams').disabled = (count === 0);
+    }
+
+    function confirmTeams() {
+      const cbs = document.querySelectorAll('.team-cb:checked');
+      SELECTED_TEAMS = Array.from(cbs).map(cb => cb.value);
+      document.getElementById('team-confirm-msg').innerText = `✅ ${SELECTED_TEAMS.length} Teams Active`;
+      saveState(); loadAssignmentSummary();
+    }
+
+    // --- STEP 2: INITIAL ASSIGNMENT ---
+    function loadAssignmentSummary() {
+      const area = document.getElementById('assignment-actions');
+      const loader = document.getElementById('assignment-loader');
+      area.innerHTML = ''; loader.style.display = 'block';
+      google.script.run.withSuccessHandler(summary => {
+        loader.style.display = 'none';
+        if (summary.error) { area.innerHTML = `<div style="color:var(--danger)">Error: ${summary.error}</div>`; return; }
+        let html = '';
+        if(summary.Restricted && summary.Restricted.total > 0) html += createAssignmentRow('Restricted', summary.Restricted);
+        if(summary.Branding && summary.Branding.total > 0) html += createAssignmentRow('Branding', summary.Branding);
+        if (html === '') area.innerHTML = `<div style="padding:1rem; text-align:center; background:var(--input-bg); border-radius:6px;">🎉 No pending tickets!</div>`;
+        else area.innerHTML = html;
+      }).getAdminTicketSummaryByClassification();
+    }
+
+    function createAssignmentRow(type, data) {
+      return `<div style="display:flex; justify-content:space-between; align-items:center; background:var(--input-bg); padding:1rem; border-radius:8px; margin-bottom:0.5rem;">
+          <div><div style="font-weight:700; font-size:1.1rem;">${type}</div><div style="font-size:0.9rem; color:var(--text-muted);">Queue: <b>${data.total}</b> | Breached: <b style="color:var(--danger)">${data.breached}</b></div></div>
+          <button class="btn" onclick="runAssignment('${type}')">Assign ${type}</button></div>`;
+    }
+
+    function runAssignment(type) {
+      if(SELECTED_TEAMS.length === 0) return alert("Select teams first!");
+      const btn = event.target; const log = document.getElementById('assignment-log');
+      
+      const limitVal = document.getElementById('ticketLimit').value;
+      const batchLimit = (limitVal === 'Max') ? 999 : parseInt(limitVal, 10);
+      const globalCap = 35; 
+      
+      btn.disabled = true; btn.innerText = "Processing...";
+      log.style.display = 'block'; log.innerHTML = `<span class="spinner"></span> Assigning ${type} tickets...`;
+      
+      google.script.run.withSuccessHandler(res => {
+        btn.disabled = false; btn.innerText = `Assign ${type}`;
+        if(res.error) log.innerHTML = `<span style="color:var(--danger)">Failed: ${res.error}</span>`;
+        else {
+          log.innerHTML = `<span style="color:var(--success)">✅ Assigned <b>${res.updatedCount}</b> tickets!</span>`;
+          loadStats(); loadAssignmentSummary(); loadPerformanceStats(); 
+        }
+      }).adminAutoAssignReviewersByClassification(SELECTED_TEAMS, type, batchLimit, globalCap, LOGGED_IN_LDAP);
+    }
+
+    // --- STEP 3: PRIO TICKETS RATIO FILTER ---
+    function toggleRatioUI() {
+       const filterType = document.querySelector('input[name="prioFilter"]:checked').value;
+       const container = document.getElementById('ratio-inputs-container');
+       if (filterType === 'ratio') {
+           container.style.display = 'flex';
+       } else {
+           container.style.display = 'none';
+       }
+    }
+
+    function applyPrioFilter() {
+       CURRENT_FILTER_TYPE = document.querySelector('input[name="prioFilter"]:checked').value;
+       FILTER_RATIO_RES = parseInt(document.getElementById('ratio-res').value) || 0;
+       FILTER_RATIO_BRAND = parseInt(document.getElementById('ratio-brand').value) || 0;
+       
+       saveState(); // Update localStorage
+       
+       const msgBox = document.getElementById('filter-apply-msg');
+       msgBox.innerHTML = `<span style="color:var(--success)">✅ Filter Applied! Configuration saved.</span>`;
+       setTimeout(() => { msgBox.innerHTML = ''; }, 3000);
+    }
+
+
+    // --- STEP 4: AUTOMATION ---
+    function toggleAutomation() {
+       const btn = document.getElementById('btn-automation');
+       const start = document.getElementById('autoStart').value;
+       const end = document.getElementById('autoEnd').value;
+       const isStop = btn.innerText.includes("Stop");
+       btn.disabled = true;
+
+       if(isStop) {
+          google.script.run.withSuccessHandler(res => updateAutoUI(false)).toggleAutomation(CURRENT_SHIFT, null, null, null, LOGGED_IN_LDAP, null, null, null);
+       } else {
+          if(SELECTED_TEAMS.length === 0) { btn.disabled = false; return alert("Select teams in Step 1 first!"); }
+          
+          // Apply current filter settings to backend
+          google.script.run.withSuccessHandler(res => updateAutoUI(true))
+             .toggleAutomation(CURRENT_SHIFT, SELECTED_TEAMS, start, end, LOGGED_IN_LDAP, CURRENT_FILTER_TYPE, FILTER_RATIO_RES, FILTER_RATIO_BRAND);
+       }
+    }
+
+    function checkAutomationStatus() {
+       if (!CURRENT_SHIFT) return; 
+       google.script.run.withSuccessHandler(status => {
+          updateAutoUI(status.active);
+          if (status.log && status.log.length > 0) {
+            const reversedLogs = status.log.slice().reverse(); 
+            document.getElementById('automation-log-box').innerHTML = reversedLogs.map(l => {
+                let msg = l.message;
+                // Dynamically colorize 'Unassigned Breached' if the number is > 0
+                if (msg.includes('Unassigned Breached:')) {
+                    msg = msg.replace(/(Unassigned Breached:\s*)([1-9]\d*)/, '$1<span style="color:var(--danger); font-weight:bold;">$2</span>');
+                }
+                return `<div class="log-entry"><span class="log-timestamp">[${l.timestamp}]</span> ${msg}</div>`;
+            }).join('');
+          }
+       }).getAutomationStatus(CURRENT_SHIFT);
+    }
+
+    function updateAutoUI(isActive) {
+       const btn = document.getElementById('btn-automation');
+       const statusDiv = document.getElementById('automation-status');
+       const prioRadios = document.querySelectorAll('input[name="prioFilter"]');
+       const ratioRes = document.getElementById('ratio-res');
+       const ratioBrand = document.getElementById('ratio-brand');
+       const applyBtn = document.getElementById('btn-apply-filter');
+
+       btn.disabled = false;
+
+       if(isActive) {
+         btn.innerText = "Stop Automation"; btn.style.background = "var(--danger)";
+         statusDiv.innerHTML = "<span style='color:var(--success)'>● Automation Active</span>";
+         document.getElementById('automation-log-box').style.borderColor = "var(--success)";
+         
+         prioRadios.forEach(r => r.disabled = true);
+         ratioRes.disabled = true; ratioBrand.disabled = true; applyBtn.disabled = true;
+       } else {
+         btn.innerText = "Start Automation"; btn.style.background = "var(--accent)";
+         statusDiv.innerHTML = "<span style='color:var(--text-muted)'>● Inactive</span>";
+         document.getElementById('automation-log-box').style.borderColor = "var(--input-border)";
+         
+         prioRadios.forEach(r => r.disabled = false);
+         ratioRes.disabled = false; ratioBrand.disabled = false; applyBtn.disabled = false;
+       }
+    }
+-
+    function loadStats() {
+       google.script.run.withSuccessHandler(stats => {
+         document.getElementById('stats-loader').style.display = 'none';
+         document.getElementById('stats-content').style.display = 'grid';
+         document.getElementById('stat-total').innerText = stats.totalTickets;
+         document.getElementById('stat-breach').innerText = stats.totalBreached;
+         document.getElementById('stat-restricted').innerText = stats.totalRestricted;
+         document.getElementById('stat-branding').innerText = stats.totalBranding;
+       }).getAdminGeneralSummary();
+    }
+
+    function loadExemptLdaps() {
+      const lead = document.getElementById('exempt-lead-select').value;
+      const list = document.getElementById('exempt-list');
+      if(!lead) { list.innerHTML = ''; return; }
+      list.innerHTML = '<span class="spinner"></span>';
+      google.script.run.withSuccessHandler(allLdaps => {
+         google.script.run.withSuccessHandler(exemptLdaps => {
+            list.innerHTML = '';
+            if(allLdaps.length === 0) { list.innerHTML = 'No reviewers found.'; return; }
+            allLdaps.forEach(ldap => {
+               const isChecked = exemptLdaps.includes(ldap) ? 'checked' : '';
+               list.innerHTML += `<label class="checkbox-item"><input type="checkbox" class="exempt-cb" value="${ldap}" ${isChecked}> ${ldap}</label>`;
+            });
+         }).getExemptLdaps(lead);
+      }).getTeamLeadLdapList(lead);
+    }
+
+    function saveExemptions() {
+       const lead = document.getElementById('exempt-lead-select').value;
+       if(!lead) return alert("Select a Team Lead first.");
+       const values = Array.from(document.querySelectorAll('.exempt-cb:checked')).map(cb => cb.value);
+       const btn = event.target; btn.innerText = "Saving...";
+       google.script.run.withSuccessHandler(() => { btn.innerText = "Save Exemptions"; alert("Exemptions saved."); }).setExemptLdaps(lead, values);
+    }
+
+    function assignManualTicket() {
+       const ticketId = document.getElementById('manual-ticket-id').value.trim();
+       const tier = document.getElementById('manual-tier').value;
+       const ldap = document.getElementById('manual-ldap').value.trim();
+       const btn = document.getElementById('btn-manual-assign');
+       const log = document.getElementById('manual-assign-log');
+       if (!ticketId || !tier || !ldap) { log.innerHTML = '<span style="color:var(--danger)">Please fill in all fields.</span>'; return; }
+       btn.disabled = true; btn.innerText = "Assigning..."; log.innerHTML = '<span class="spinner"></span> Processing...';
+       google.script.run.withSuccessHandler(res => {
+            btn.disabled = false; btn.innerText = "Assign Ticket";
+            if (res.error) { log.innerHTML = `<span style="color:var(--danger)">${res.error}</span>`; } 
+            else {
+               log.innerHTML = `<span style="color:var(--success)">✅ ${res.message}</span>`;
+               document.getElementById('manual-ticket-id').value = ''; document.getElementById('manual-ldap').value = '';
+               if(document.getElementById('stats-content').style.display !== 'none') loadStats();
+               if(document.getElementById('perf-content').style.display !== 'none') loadPerformanceStats();
+            }
+         }).withFailureHandler(err => {
+            btn.disabled = false; btn.innerText = "Assign Ticket";
+            log.innerHTML = `<span style="color:var(--danger)">System Error: ${err.message}</span>`;
+         }).manualTicketAssignment(ticketId, tier, ldap, LOGGED_IN_LDAP);
+    }
+
+    function loadActivityLogs() {
+      const container = document.getElementById('access-log-container');
+      container.innerHTML = '<span class="spinner"></span> Syncing...';
+      google.script.run.withSuccessHandler(logs => {
+         if(!logs || logs.length === 0) { container.innerHTML = '<div style="color:var(--text-muted); font-style:italic; padding:5px;">No activity recorded yet.</div>'; return; }
+         container.innerHTML = logs.map(l => `<div class="log-entry">
+            <span class="log-timestamp">[${l.time}]</span> 
+            <span style="font-weight:bold; color:var(--text-color);">${l.actor}</span>: 
+            ${l.action} 
+            <span style="color:var(--text-muted); font-size:0.8em;">(${l.details})</span>
+         </div>`).join('');
+      }).getSheetLogs();
+    }
+
+    // --- STEP 5: BATCH UNASSIGN + HOVER TOOLTIP ---
+    function toggleUnassignFlow() {
+       const btn = document.getElementById('btnUnassign');
+       const contentDiv = document.getElementById('perf-content');
+       
+       if (btn.innerText.includes("Unassign")) {
+          const tables = contentDiv.querySelectorAll('table');
+          if (tables.length === 0) return alert("Please load stats first.");
+          btn.innerText = "Confirm & Submit"; btn.className = "btn danger";
+          const rows = contentDiv.querySelectorAll('tbody tr');
+          rows.forEach(row => {
+             const nameCell = row.cells[0];
+             const name = nameCell.innerText.trim();
+             if (name && !name.includes("No reviewers")) {
+                nameCell.innerHTML = `<label style="cursor:pointer; display:flex; align-items:center;"><input type="checkbox" class="unassign-cb" value="${name}"> ${name}</label>`;
+             }
+          });
+       } else {
+          const checkboxes = document.querySelectorAll('.unassign-cb:checked');
+          const selectedLdaps = Array.from(checkboxes).map(cb => cb.value);
+          if (selectedLdaps.length === 0) { resetUnassignBtn(); loadPerformanceStats(); return; }
+          if (confirm(`⚠️ UNASSIGN tickets for: ${selectedLdaps.join(', ')}?`)) {
+             btn.disabled = true; btn.innerText = "Processing...";
+             google.script.run.withSuccessHandler(count => {
+                  alert(`✅ Unassigned ${count} tickets.`); resetUnassignBtn(); loadPerformanceStats();
+               }).withFailureHandler(err => { alert("Error: " + err.message); resetUnassignBtn(); })
+               .adminBatchUnassign(selectedLdaps, LOGGED_IN_LDAP);
+          }
+       }
+    }
+
+    function resetUnassignBtn() {
+       const btn = document.getElementById('btnUnassign');
+       btn.innerText = "⚠️ Unassign"; btn.className = "btn warning"; btn.disabled = false;
+    }
+
+    function showTooltip(e, reviewerName, ticketString) {
+       const btn = document.getElementById('btnUnassign');
+       if (btn && btn.innerText.includes("Submit")) return;
+       const tooltip = document.getElementById('ticket-tooltip');
+       const tickets = ticketString ? ticketString.split(',') : [];
+       let content = `<span class="tooltip-header">${reviewerName}'s Active Queue (${tickets.length})</span>`;
+       if (tickets.length === 0) content += `<i style="opacity:0.7">No active tickets</i>`;
+       else {
+          const visible = tickets.slice(0, 10);
+          content += visible.join('<br>');
+          if (tickets.length > 10) content += `<br><i style="color:#fbbf24">+ ${tickets.length - 10} more...</i>`;
+       }
+       tooltip.innerHTML = content; tooltip.style.display = 'block'; moveTooltip(e);
+    }
+
+    function moveTooltip(e) {
+       const tooltip = document.getElementById('ticket-tooltip');
+       tooltip.style.top = (e.clientY + 15) + 'px'; tooltip.style.left = (e.clientX + 15) + 'px';
+    }
+    function hideTooltip() { document.getElementById('ticket-tooltip').style.display = 'none'; }
+
+    function loadPerformanceStats() {
+      if(!CURRENT_SHIFT) return;
+      const loader = document.getElementById('perf-loader');
+      const content = document.getElementById('perf-content');
+      loader.style.display = 'block'; content.style.display = 'none';
+      google.script.run.withSuccessHandler(data => {
+         loader.style.display = 'none'; content.style.display = 'block';
+         const teams = Object.keys(data);
+         if(teams.length === 0) { content.innerHTML = '<div style="color:var(--text-muted);">No performance data available.</div>'; return; }
+         let html = '';
+         teams.forEach(teamName => {
+            if(SELECTED_TEAMS.length > 0 && !SELECTED_TEAMS.includes(teamName)) return;
+            html += `<div class="team-header">${teamName}</div>`;
+            html += `<table class="perf-table"><thead><tr><th>Reviewer</th><th class="text-center">Assigned</th><th class="text-center">Resolved</th><th class="col-goal">Ticket to Goal</th></tr></thead><tbody>`;
+            const members = data[teamName];
+            if(members.length === 0) { html += `<tr><td colspan="4" class="text-center" style="color:#999;">No reviewers found</td></tr>`; } else {
+               members.forEach(m => {
+                  let toGoal = GOAL - m.resolved;
+                  let displayGoal = toGoal <= 0 ? '<span class="goal-met">✔ Done</span>' : toGoal;
+                  const ticketStr = (m.activeTickets || []).join(',');
+                  html += `<tr>
+                      <td class="hover-trigger" onmousemove="moveTooltip(event)" onmouseenter="showTooltip(event, '${m.name}', '${ticketStr}')" onmouseleave="hideTooltip()">${m.name}</td>
+                      <td class="text-center">${m.assigned}</td><td class="text-center">${m.resolved}</td><td class="col-goal">${displayGoal}</td></tr>`;
+               });
+            }
+            html += `</tbody></table>`;
+         });
+         if(html === '') html = '<div style="color:var(--text-muted); font-style:italic;">No data for selected teams.</div>';
+         content.innerHTML = html;
+      }).getShiftDetails(CURRENT_SHIFT);
+    }
+
+    function runSuperUserReset() {
+      const target = document.getElementById('su-target-ldap').value;
+      const newPass = document.getElementById('su-new-pass').value;
+      const log = document.getElementById('su-log');
+      if(!target || !newPass) { log.innerHTML = "Fill all fields."; return; }
+      log.innerHTML = "Processing...";
+      google.script.run.withSuccessHandler(res => {
+         if(res.success) { log.innerHTML = `<span style="color:var(--success)">✅ ${res.message}</span>`; document.getElementById('su-target-ldap').value = ""; document.getElementById('su-new-pass').value = ""; } 
+         else { log.innerHTML = `<span style="color:var(--danger)">${res.error}</span>`; }
+      }).superUserResetPassword(target, newPass, LOGGED_IN_LDAP);
+    }
+
+    const darkToggle = document.getElementById('darkModeToggle');
+    darkToggle.addEventListener('change', (e) => document.body.classList.toggle('dark-mode', e.target.checked));
+  </script>
+</body>
+</html>
